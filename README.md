@@ -67,6 +67,9 @@ DSH 的「资产」散落在**两个地方**：
 ## 安装
 
 ```bash
+# 从 npm 装（0.2.0，不需要连 GitHub）
+dsh plugin --profile web add dsh-backup-sync
+
 # 从 GitHub 装（推荐锁 tag，可复现）
 dsh plugin --profile web add github:Arlenman/dsh-backup-sync#v0.2.0
 
@@ -101,8 +104,9 @@ sha512 integrity），当时装出来 **22 个文件**（`lib/*.js` 18 个 + `pa
   之后 pnpm 拉 `codeload.github.com` 的 tarball（**60 秒** idle 超时）。包本体约 130 KB，慢网也够。
 - 装完**重启一次 DSH**（宿主半边不热重载，见下）。
 
-> **暂未发布到 npm**，所以 `dsh plugin --profile web add dsh-backup-sync`
-> 这个写法现在装不到东西 —— 请用上面的 GitHub 写法。
+> npm 上的是 `0.2.0`（2026-10-18 发布），registry 里那份包就是本仓库 `v0.2.0` 打出来的：
+> 25 个文件、130,583 字节，本地 `sha256` 与 registry 上重新下载的 tarball 逐字节一致（已匿名复核）。
+> 目标机器连不上 `github.com`、或不想为装插件开代理时用 npm 装法；要锁到某个具体提交时用 GitHub 装法。
 
 > **注意**：插件的宿主半边（HTTP 路由）**不热重载**，装完要重启一次 DSH；
 > 界面半边刷新页面即可生效。
@@ -215,7 +219,7 @@ theirs = 包里的状态
 ## 两条红线
 
 1. **凭据永不进包、永不进基线。** `~/.dsh/.credentials.yaml` 之类的凭据文件在扫描阶段
-   就被排除（26 个凭据文件名 + 7 个后缀的黑名单，另有 1 MiB 内容闸）。
+   就被排除（27 个凭据文件名 + 7 个后缀的黑名单，另有 1 MiB 内容闸）。
    **导入侧还会再拦一次**：老版本打的包、别人给的包里若带着这类文件，只会显示为
    「跳过」，不会写进本机。包里不可能出现 API key。
 2. **对话默认不参与。** 想备份对话要手动勾 —— 它只在本机流转，不会被同步。
@@ -275,14 +279,14 @@ Basic 认证，不依赖任何厂商私有 API。NAS 上记得**先把 WebDAV �
 
 ## HTTP 接口
 
-宿主半边在 `/api/dsh-backup-sync` 下注册了 20 条路由（都走 DSH 自带的连接鉴权）：
+宿主半边在 `/api/dsh-backup-sync` 下注册了 21 条路由（都走 DSH 自带的连接鉴权）：
 
 ```
 GET  /state               GET  /settings          POST /settings
 POST /backup              POST /import/preview    POST /import/apply
 POST /verify              POST /sync/push         GET  /sync/list
 POST /schedule            POST /schedule/run-now
-GET  /skills              GET  /file
+GET  /skills              GET  /file              GET  /plugins
 GET  /cloud/state         POST /cloud/config      POST /cloud/password
 POST /cloud/test          POST /cloud/upload      POST /cloud/list
 POST /cloud/download      POST /cloud/remove
@@ -296,7 +300,7 @@ POST /cloud/download      POST /cloud/remove
 ```bash
 git clone https://github.com/Arlenman/dsh-backup-sync.git
 cd dsh-backup-sync
-npm test              # node --test，483 项，零依赖、不需要 install（约 7 秒）
+npm test              # node --test，529 项，零依赖、不需要 install（约 7 秒）
 npm run e2e:cloud     # 云端链路端到端：真起一台假 WebDAV 服务器，65 项断言
 ```
 
@@ -368,7 +372,8 @@ test/             node:test 单测（含跨平台路径断言与假 WebDAV 服�
 - **Zero npm runtime dependencies** (system `tar` does the packing), `tar.gz` + sha256 sidecar, settings entry under **Settings → 备份同步**.
 
 ```bash
-dsh plugin --profile web add github:Arlenman/dsh-backup-sync#v0.2.0
+dsh plugin --profile web add dsh-backup-sync                          # from npm (0.2.0)
+dsh plugin --profile web add github:Arlenman/dsh-backup-sync#v0.2.0   # from GitHub
 ```
 
 Requires DSH `0.2.0-rc.2` and Node.js ≥ 22. MIT licensed.

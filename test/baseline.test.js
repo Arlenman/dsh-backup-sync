@@ -1,8 +1,8 @@
 /**
- * baseline.js 的测试。
+ * baseline.js 的провер. 
  *
- * 最要紧的一条：**损坏的基线不能被静默当成空基线**。
- * 若静默处理，用户换机后第一次导入会把所有差异判成冲突却毫无提示。
+ * 最要紧的一条: **损坏的Базовая линия不能被静默当成空Базовая линия**. 
+ * 若静默处理, 用户换机后第一次Импорт会把所有差异判成конфликт却毫无提示. 
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -30,7 +30,7 @@ test('keyOf 统一成正斜杠', () => {
   assert.equal(keyOf('todo', 'daily/2026-10-13.todo.md'), 'todo:daily/2026-10-13.todo.md');
 });
 
-test('文件不存在 → 正常返回空基线，不是错误', async () => {
+test('Файлыне существует → 正常返回空Базовая линия, 不是Ошибка', async () => {
   const dir = await tmpdir();
   try {
     const r = await loadBaseline(join(dir, 'nope.json'));
@@ -43,7 +43,7 @@ test('文件不存在 → 正常返回空基线，不是错误', async () => {
   }
 });
 
-test('JSON 损坏 → ok=false 且 corrupted=true（绝不静默）', async () => {
+test('JSON 损坏 → ok=false 且 corrupted=true(绝不静默)', async () => {
   const dir = await tmpdir();
   try {
     const f = join(dir, 'state.json');
@@ -52,15 +52,15 @@ test('JSON 损坏 → ok=false 且 corrupted=true（绝不静默）', async () =
     assert.equal(r.ok, false);
     assert.equal(r.corrupted, true);
     assert.equal(r.exists, true);
-    assert.match(r.error, /JSON 解析失败/);
-    // 仍然给出一份可用的空基线，方便调用方降级运行
+    assert.match(r.error, /Ошибка разбора JSON/);
+    // 仍然给出一份可用的空Базовая линия, 方便调用方降级运行
     assert.deepEqual(r.data.files, {});
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
 });
 
-test('结构不对（缺 files）→ corrupted', async () => {
+test('结构不对(缺 files)→ corrupted', async () => {
   const dir = await tmpdir();
   try {
     const f = join(dir, 'state.json');
@@ -73,7 +73,7 @@ test('结构不对（缺 files）→ corrupted', async () => {
   }
 });
 
-test('版本高于本插件支持 → corrupted（不猜测未来格式）', async () => {
+test('Версия高于本Плагины支持 → corrupted(不猜测未来格式)', async () => {
   const dir = await tmpdir();
   try {
     const f = join(dir, 'state.json');
@@ -86,11 +86,11 @@ test('版本高于本插件支持 → corrupted（不猜测未来格式）', asy
   }
 });
 
-test('正常往返：写入后读回内容一致', async () => {
+test('正常往返: запис后读回содержим一致', async () => {
   const dir = await tmpdir();
   try {
     const f = join(dir, 'state.json');
-    const data = emptyBaseline('测试机');
+    const data = emptyBaseline('провер机');
     data.files['skills:a/SKILL.md'] = { sha256: 'deadbeef', size: 10, mtimeMs: 123 };
     data.lastSyncAt = 456;
     await saveBaseline(f, data);
@@ -99,7 +99,7 @@ test('正常往返：写入后读回内容一致', async () => {
     assert.equal(r.ok, true);
     assert.equal(r.exists, true);
     assert.equal(r.corrupted, false);
-    assert.equal(r.data.machine, '测试机');
+    assert.equal(r.data.machine, 'провер机');
     assert.equal(r.data.lastSyncAt, 456);
     assert.deepEqual(r.data.files['skills:a/SKILL.md'], { sha256: 'deadbeef', size: 10, mtimeMs: 123 });
     assert.equal(r.data.version, BASELINE_VERSION);
@@ -108,14 +108,14 @@ test('正常往返：写入后读回内容一致', async () => {
   }
 });
 
-test('原子写：失败不留半截文件，成功不留 tmp 残留', async () => {
+test('原子写: не удалось不留半截Файлы, успешн不留 tmp 残留', async () => {
   const dir = await tmpdir();
   try {
     const f = join(dir, 'nested', 'state.json');
     await saveBaseline(f, emptyBaseline());
-    await saveBaseline(f, emptyBaseline('第二次')); // 覆盖已存在的文件
+    await saveBaseline(f, emptyBaseline('第二次')); // 覆盖已存在的Файлы
     const leftovers = (await readdir(join(dir, 'nested'))).filter((n) => n.includes('.tmp-'));
-    assert.deepEqual(leftovers, [], `残留临时文件：${leftovers.join(', ')}`);
+    assert.deepEqual(leftovers, [], `残留临时Файлы: ${leftovers.join(', ')}`);
     const r = await loadBaseline(f);
     assert.equal(r.data.machine, '第二次');
   } finally {
@@ -123,7 +123,7 @@ test('原子写：失败不留半截文件，成功不留 tmp 残留', async () 
   }
 });
 
-test('saveBaseline 自动建父目录', async () => {
+test('saveBaseline 自动建父Папка', async () => {
   const dir = await tmpdir();
   try {
     const f = join(dir, 'a', 'b', 'c', 'state.json');
@@ -143,10 +143,10 @@ test('filesFromEntries 按键归并', () => {
   assert.deepEqual(Object.keys(files).sort(), ['skills:a/SKILL.md', 'todo:daily/2026-10-13.todo.md']);
 });
 
-test('★ 基线带 UTF-8 BOM 时必须照常读出来，不能当成损坏（真机踩过）', async () => {
-  // Windows 的记事本 / PowerShell 5.1 的 Set-Content -Encoding UTF8 会给文件加 BOM，
-  // 而 JSON.parse("\uFEFF{…}") 直接抛 → 基线被误判 corrupted → 用户看到
-  // 「首次同步将按无基线处理」，所有差异变成冲突。
+test('★ Базовая линия带 UTF-8 BOM 时必须照常读出来, 不能当成损坏(真机踩过)', async () => {
+  // Windows 的记事本 / PowerShell 5.1 的 Set-Content -Encoding UTF8 会给Файлы加 BOM, 
+  // 而 JSON.parse("\uFEFF{…}") 直接抛 → Базовая линия被误判 corrupted → 用户看到
+  // 「首次Синхронизация将按无Базовая линия处理」, 所有差异变成конфликт. 
   const dir = await tmpdir();
   try {
     const f = join(dir, 'state.json');
@@ -155,16 +155,16 @@ test('★ 基线带 UTF-8 BOM 时必须照常读出来，不能当成损坏（�
     await writeFile(f, `\uFEFF${JSON.stringify(data, null, 2)}`, 'utf8');
 
     const loaded = await loadBaseline(f);
-    assert.equal(loaded.ok, true, `不该判失败：${loaded.error ?? ''}`);
+    assert.equal(loaded.ok, true, `不该判не удалось: ${loaded.error ?? ''}`);
     assert.equal(loaded.corrupted, false, '带 BOM 不算损坏');
     assert.equal(loaded.exists, true);
-    assert.deepEqual(Object.keys(loaded.data.files), ['skills:a/SKILL.md'], '内容要完整读出来');
+    assert.deepEqual(Object.keys(loaded.data.files), ['skills:a/SKILL.md'], 'содержим要完整读出来');
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
 });
 
-test('基线真损坏（不是 BOM）时仍然如实报 corrupted', async () => {
+test('Базовая линия真损坏(不是 BOM)时仍然如实报 corrupted', async () => {
   const dir = await tmpdir();
   try {
     const f = join(dir, 'state.json');

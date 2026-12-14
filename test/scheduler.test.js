@@ -1,9 +1,9 @@
 /**
- * 定时备份运行时的测试。
+ * Бэкап по расписанию运行时的провер. 
  *
- * 这里测的是「心跳到底会不会在该跑的时候跑、不该跑的时候忍住」——
- * 这类 bug 的特点是**平时完全看不出来**（要么永远不跑，要么每 60 秒打一个包），
- * 只有把时间与结果都注入进来才测得动。
+ * 这里测的是「心跳到底会不会在该跑的时候跑, 不该跑的时候忍住」——
+ * 这类 bug 的特点是**平时完全看不出来**(要么永远不跑, 要么Каждые 60 секунд打一个包), 
+ * 只有把время与Результат都注入进来才测得动. 
  */
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
@@ -27,7 +27,7 @@ const PROJECT = join(HERE, '..');
 
 const HOUR = 3600_000;
 
-/** 建一个受控环境：真目录（状态文件、边车删除都走真 IO）+ 假打包。 */
+/** 建一个受控环境: 真Папка(СтатусФайлы, 边车Удалить都走真 IO)+ 假打包.  */
 async function harness(over = {}) {
   const dir = await mkdtemp(join(PROJECT, '.tmp-sched-'));
   const roots = { dshHome: dir };
@@ -42,7 +42,7 @@ async function harness(over = {}) {
   );
 
   const settings = { outDir: null, syncDir: null, allowDelete: false, includeBaseline: true, schedule };
-  // 云端默认关着 —— 定时自动上传是**附加动作**，默认不开
+  // Облакопо умолчанию关着 —— расписани自动загруз是**附加动作**, по умолчанию不开
   settings.cloud = {
     kind: 'webdav',
     enabled: false,
@@ -100,7 +100,7 @@ async function harness(over = {}) {
   };
 }
 
-// ───────────────────────── 关闭 / 锚点 ─────────────────────────
+// ───────────────────────── Закрыть / 锚点 ─────────────────────────
 
 test('关着的时候心跳什么都不做', async () => {
   const h = await harness({ schedule: { enabled: false } });
@@ -115,7 +115,7 @@ test('关着的时候心跳什么都不做', async () => {
   }
 });
 
-test('★ 第一次启用只落锚点，不会在打开开关的瞬间打一个包', async () => {
+test('★ 第一次включ只落锚点, 不会在打开开关的瞬间打一个包', async () => {
   const h = await harness();
   try {
     const r = await h.sched.tick();
@@ -124,7 +124,7 @@ test('★ 第一次启用只落锚点，不会在打开开关的瞬间打一个�
     assert.equal(h.calls.backup.length, 0, '首次心跳绝不能真打包');
 
     const st = await loadScheduleState(h.roots);
-    assert.equal(st.lastPointAt, h.clock.t, '锚点必须落盘，否则每次心跳都往后推 → 永远不跑');
+    assert.equal(st.lastPointAt, h.clock.t, '锚点必须落盘, 否则每次心跳都往后推 → 永远不跑');
     assert.equal(st.lastRunAt, null);
     assert.equal(r.nextRunAt, h.clock.t + 6 * HOUR);
   } finally {
@@ -134,14 +134,14 @@ test('★ 第一次启用只落锚点，不会在打开开关的瞬间打一个�
 
 // ───────────────────────── 该跑的时候要跑 ─────────────────────────
 
-test('到点就跑，并把结果与包名落盘', async () => {
+test('到点就跑, 并把Результат与Имя пакета落盘', async () => {
   const h = await harness();
   try {
-    // 锚点在 6 小时 1 分钟前 → 调度点是 1 分钟前，落在 10 分钟宽限内
+    // 锚点在 6 ч. 1 分钟前 → 调度点是 1 分钟前, 落在 10 分钟宽限内
     await saveScheduleState(h.roots, { lastPointAt: h.clock.t - (6 * HOUR + 60_000) });
 
     const r = await h.sched.tick();
-    assert.equal(r.ran, true, `应触发，实得 ${r.reason}`);
+    assert.equal(r.ran, true, `应触发, получен ${r.reason}`);
     assert.equal(h.calls.backup.length, 1);
 
     const st = await loadScheduleState(h.roots);
@@ -150,7 +150,7 @@ test('到点就跑，并把结果与包名落盘', async () => {
     assert.equal(st.lastError, null);
     assert.match(st.lastArchive, /^dsh-sync-\d{8}-\d{6}\.tar\.gz$/);
     assert.equal(st.lastResult.totals.files, 3);
-    assert.equal(st.lastPointAt, h.clock.t, '锚点重置到此刻，界面预告的下次时间才与实际一致');
+    assert.equal(st.lastPointAt, h.clock.t, '锚点重置到此刻, 界面预告的下次время才与实际一致');
   } finally {
     await h.cleanup();
   }
@@ -170,10 +170,10 @@ test('跑完立刻再来一拍不会重复跑', async () => {
   }
 });
 
-test('★ 错过超过宽限 → 不补跑，但必须重新计时（否则永久卡死再也不跑）', async () => {
+test('★ 错过超过宽限 → 不补跑, 但必须重新计时(否则永久卡死再也不跑)', async () => {
   const h = await harness();
   try {
-    // 锚点在 20 小时前 → 调度点 14 小时前，远超 10 分钟宽限
+    // 锚点在 20 ч.前 → 调度点 14 ч.前, 远超 10 分钟宽限
     await saveScheduleState(h.roots, { lastPointAt: h.clock.t - 20 * HOUR });
     const r = await h.sched.tick();
     assert.equal(r.ran, false);
@@ -182,21 +182,21 @@ test('★ 错过超过宽限 → 不补跑，但必须重新计时（否则永�
     assert.equal(r.nextRunAt, h.clock.t + 6 * HOUR, '错过之后要从现在重新计时');
 
     const st = await loadScheduleState(h.roots);
-    assert.equal(st.lastPointAt, h.clock.t, '锚点必须推进，否则每一拍都还是「错过」→ 永远不跑');
+    assert.equal(st.lastPointAt, h.clock.t, '锚点必须推进, 否则每一拍都还是「错过」→ 永远不跑');
 
-    // 把时钟拨到下一个点：必须真的跑起来
+    // 把时钟拨到下一个点: 必须真的跑起来
     h.clock.t += 6 * HOUR + 60_000;
     const later = await h.sched.tick();
-    assert.equal(later.ran, true, `错过之后必须能恢复运行，实得 ${later.reason}`);
+    assert.equal(later.ran, true, `错过之后必须能восстанов运行, получен ${later.reason}`);
   } finally {
     await h.cleanup();
   }
 });
 
-test('★ daily 错过之后也重新计时，第二天照常跑', async () => {
+test('★ daily 错过之后也重新计时, 第二天照常跑', async () => {
   const h = await harness({ schedule: { enabled: true, mode: 'daily', at: '03:00' } });
   try {
-    // 锚点在昨天 03:00，现在已经是今天 12:00 → 今天的点早过了
+    // 锚点在昨天 03:00, 现在已经是今天 12:00 → 今天的点早过了
     await saveScheduleState(h.roots, { lastPointAt: new Date(2026, 9, 13, 3, 0, 0, 0).getTime() });
     const r = await h.sched.tick();
     assert.equal(r.ran, false);
@@ -215,7 +215,7 @@ test('★ daily 错过之后也重新计时，第二天照常跑', async () => {
   }
 });
 
-test('daily 模式：今天还没到点就不跑', async () => {
+test('daily 模式: 今天Время ещё не наступило就不跑', async () => {
   const h = await harness({ schedule: { enabled: true, mode: 'daily', at: '23:30' } });
   try {
     await saveScheduleState(h.roots, { lastPointAt: h.clock.t - 20 * HOUR });
@@ -229,9 +229,9 @@ test('daily 模式：今天还没到点就不跑', async () => {
   }
 });
 
-// ───────────────────────── 失败处理 ─────────────────────────
+// ───────────────────────── не удалось处理 ─────────────────────────
 
-test('★ 打包失败时记下原因、消费掉这个点，且不每 60 秒重试', async () => {
+test('★ 打包не удалось时记下причин, 消费掉这个点, 且不Каждые 60 секундПовторить', async () => {
   const h = await harness({
     runBackup: async () => {
       throw new Error('磁盘满了');
@@ -246,32 +246,32 @@ test('★ 打包失败时记下原因、消费掉这个点，且不每 60 秒重
 
     const st = await loadScheduleState(h.roots);
     assert.equal(st.lastError, '磁盘满了');
-    assert.equal(st.lastPointAt, h.clock.t, '失败也要推进锚点，否则会一直重试');
-    assert.equal(st.lastRunAt, null, '没成功就不该写 lastRunAt');
-    assert.equal(st.runCount, 4, '失败的尝试不算一次运行');
+    assert.equal(st.lastPointAt, h.clock.t, 'не удалось也要推进锚点, 否则会一直Повторить');
+    assert.equal(st.lastRunAt, null, '没успешн就不该写 lastRunAt');
+    assert.equal(st.runCount, 4, 'не удалось的尝试不算一次运行');
 
     const again = await h.sched.tick();
-    assert.equal(again.reason, 'not-yet', '不该马上重试');
+    assert.equal(again.reason, 'not-yet', '不该马上Повторить');
   } finally {
     await h.cleanup();
   }
 });
 
-test('定时备份里没有可打包的模块时直接失败，不去调 runBackup', async () => {
+test('Бэкап по расписанию里没有可打包的Модуль时直接не удалось, 不去调 runBackup', async () => {
   const h = await harness({ schedule: { enabled: true, mode: 'interval', hours: 6, moduleIds: ['sessions'] } });
   try {
     await saveScheduleState(h.roots, { lastPointAt: h.clock.t - (6 * HOUR + 60_000) });
     const r = await h.sched.tick();
     assert.equal(r.ran, false);
     assert.equal(r.reason, 'failed');
-    assert.match(r.error, /没有可打包的模块/);
+    assert.match(r.error, /нет модулей, которые можно упаковать/);
     assert.equal(h.calls.backup.length, 0);
   } finally {
     await h.cleanup();
   }
 });
 
-test('状态文件坏掉时当作「没跑过」，重新锚点而不是崩', async () => {
+test('СтатусФайлы坏掉时当作「没跑过」, 重新锚点而不是崩', async () => {
   const h = await harness();
   try {
     const file = scheduleStatePathOf(h.roots);
@@ -289,9 +289,9 @@ test('状态文件坏掉时当作「没跑过」，重新锚点而不是崩', as
   }
 });
 
-// ───────────────────────── 对话模块硬闸 ─────────────────────────
+// ───────────────────────── ДиалогиМодуль硬闸 ─────────────────────────
 
-test('★ 定时备份的模块清单里永远没有对话，哪怕设置里写了', async () => {
+test('★ Бэкап по расписанию的Модуль清单里永远没有Диалоги, 哪怕настройк里写了', async () => {
   const h = await harness({
     schedule: { enabled: true, mode: 'interval', hours: 6, moduleIds: ['skills', 'sessions', 'memory'] },
   });
@@ -306,7 +306,7 @@ test('★ 定时备份的模块清单里永远没有对话，哪怕设置里写�
   }
 });
 
-test('scheduledModuleIds：没配就用默认勾选（对话本来就不在默认里）', () => {
+test('scheduledModuleIds: 没配就用по умолчанию勾选(Диалоги本来就不在по умолчанию里)', () => {
   const ids = scheduledModuleIds({ moduleIds: null });
   assert.ok(ids.includes('skills'));
   assert.ok(ids.includes('config'));
@@ -314,9 +314,9 @@ test('scheduledModuleIds：没配就用默认勾选（对话本来就不在默�
   assert.deepEqual(scheduledModuleIds({ moduleIds: ['sessions'] }), []);
 });
 
-// ───────────────────────── 清理旧包 ─────────────────────────
+// ───────────────────────── Очистка старых пакетов ─────────────────────────
 
-test('★ 按保留份数清掉最旧的包，主包与两个边车一起删', async () => {
+test('★ 按остав份数清掉最旧的包, 主包与两个边车一起删', async () => {
   const h = await harness({
     schedule: { enabled: true, mode: 'interval', hours: 6, keep: 2 },
     listArchiveDir: async () => [
@@ -327,7 +327,7 @@ test('★ 按保留份数清掉最旧的包，主包与两个边车一起删', a
     ],
   });
   try {
-    // 先造出这四个包的真文件
+    // 先造出这四个包的真Файлы
     for (const n of [
       'dsh-sync-20261011-030000.tar.gz',
       'dsh-sync-20261012-030000.tar.gz',
@@ -338,7 +338,7 @@ test('★ 按保留份数清掉最旧的包，主包与两个边车一起删', a
       await writeFile(join(h.outDir, `${n}.sha256`), 'x');
       await writeFile(join(h.outDir, `${n}.meta.json`), '{}');
     }
-    // 让 runBackup 把包打在同一个目录里
+    // 让 runBackup 把包打在同一个Папка里
     h.settings.outDir = h.outDir;
     await saveScheduleState(h.roots, { lastPointAt: h.clock.t - (6 * HOUR + 60_000) });
 
@@ -359,7 +359,7 @@ test('★ 按保留份数清掉最旧的包，主包与两个边车一起删', a
   }
 });
 
-test('★ 别人的 tar.gz 一个都不许删（备份目录可能被填成通用文件夹）', async () => {
+test('★ 别人的 tar.gz 一个都不许删(Папка бэкапов可能被填成通用Файлы夹)', async () => {
   const h = await harness({
     schedule: { enabled: true, mode: 'interval', hours: 6, keep: 1 },
     listArchiveDir: async () => [
@@ -377,7 +377,7 @@ test('★ 别人的 tar.gz 一个都不许删（备份目录可能被填成通�
 
     const r = await h.sched.tick();
     assert.equal(r.ran, true);
-    assert.deepEqual(r.pruned, [], '只有 1 份自己的包，keep=1，不该删任何东西');
+    assert.deepEqual(r.pruned, [], '只有 1 шт.自己的包, keep=1, 不该删任何东西');
     await readFile(join(h.outDir, 'mysql-dump.tar.gz'), 'utf8');
     await readFile(join(h.outDir, 'photos-backup.tar.gz'), 'utf8');
   } finally {
@@ -385,7 +385,7 @@ test('★ 别人的 tar.gz 一个都不许删（备份目录可能被填成通�
   }
 });
 
-test('keep=0 表示不清理（配错一个 0 不该把备份清空）', async () => {
+test('keep=0 表示Не очищать(配错一个 0 不该把Бэкап清空)', async () => {
   const h = await harness({
     schedule: { enabled: true, mode: 'interval', hours: 6, keep: 0 },
     listArchiveDir: async () => [
@@ -407,10 +407,10 @@ test('keep=0 表示不清理（配错一个 0 不该把备份清空）', async (
   }
 });
 
-test('★ 刚打出来的那份包永远不会被自己清掉（keep=1 也不删）', async () => {
+test('★ 刚打出来的那份包永远不会被自己清掉(keep=1 也不删)', async () => {
   const h = await harness({
     schedule: { enabled: true, mode: 'interval', hours: 6, keep: 1 },
-    // 目录里已有一份「更新的」别人的包，让刚打的那份排第二
+    // Папка里已有一份「обнов的」别人的包, 让刚打的那份排第二
     listArchiveDir: async () => [
       { name: 'dsh-sync-20261014-120000.tar.gz', mtimeMs: 9e15 },
       { name: 'dsh-sync-20261014-120001.tar.gz', mtimeMs: 1 },
@@ -429,7 +429,7 @@ test('★ 刚打出来的那份包永远不会被自己清掉（keep=1 也不删
   }
 });
 
-test('removeArchiveSet：非自己命名的文件直接拒绝，不碰', async () => {
+test('removeArchiveSet: 非自己命名的Файлы直接отклон, 不碰', async () => {
   const h = await harness();
   try {
     await writeFile(join(h.outDir, 'someone-else.tar.gz'), 'x');
@@ -441,24 +441,24 @@ test('removeArchiveSet：非自己命名的文件直接拒绝，不碰', async (
   }
 });
 
-// ───────────────────────── 立即跑一次 / 重入 / 状态 ─────────────────────────
+// ───────────────────────── Запустить один раз сейчас / 重入 / Статус ─────────────────────────
 
-test('立即跑一次：无视调度点直接跑，并把该点消费掉', async () => {
+test('Запустить один раз сейчас: 无视调度点直接跑, 并把该点消费掉', async () => {
   const h = await harness();
   try {
-    await saveScheduleState(h.roots, { lastPointAt: h.clock.t }); // 刚锚点，离到点还早
+    await saveScheduleState(h.roots, { lastPointAt: h.clock.t }); // 刚锚点, 离到点还早
     const r = await h.sched.runNow();
     assert.equal(r.ran, true);
     assert.equal(h.calls.backup.length, 1);
     const st = await loadScheduleState(h.roots);
     assert.equal(st.lastRunAt, h.clock.t);
-    assert.equal(st.lastPointAt, h.clock.t, '刚锚点过，被消费的点就是锚点本身');
+    assert.equal(st.lastPointAt, h.clock.t, '刚锚点过, 被消费的点就是锚点本身');
   } finally {
     await h.cleanup();
   }
 });
 
-test('★ 正在跑的时候再来一拍只会拿到 busy，不会叠第二个包', async () => {
+test('★ загрузк跑的时候再来一拍只会拿到 busy, 不会叠第二个包', async () => {
   let release;
   const gate = new Promise((res) => {
     release = res;
@@ -488,7 +488,7 @@ test('★ 正在跑的时候再来一拍只会拿到 busy，不会叠第二个�
   }
 });
 
-test('status() 给出界面要的：调度、状态、下次运行、以及为什么现在不跑', async () => {
+test('status() 给出界面要的: 调度, Статус, 下次运行, 以及为什么现在不跑', async () => {
   const h = await harness();
   try {
     await saveScheduleState(h.roots, { lastPointAt: h.clock.t - (6 * HOUR + 60_000), lastRunAt: h.clock.t - 6 * HOUR });
@@ -496,7 +496,7 @@ test('status() 给出界面要的：调度、状态、下次运行、以及为�
     assert.equal(s.schedule.enabled, true);
     assert.equal(s.reason, 'due');
     assert.equal(s.due, true);
-    assert.equal(s.nextRunAt, h.clock.t + 6 * HOUR, '与跑完之后算出来的下次时间必须一致');
+    assert.equal(s.nextRunAt, h.clock.t + 6 * HOUR, '与跑完之后算出来的下次время必须一致');
     assert.equal(s.state.lastRunAt, h.clock.t - 6 * HOUR);
     assert.ok(s.statePath.endsWith('schedule.json'));
   } finally {
@@ -504,7 +504,7 @@ test('status() 给出界面要的：调度、状态、下次运行、以及为�
   }
 });
 
-test('start/stop 幂等，且重复 start 不会挂两个心跳', async () => {
+test('start/stop 幂等, 且重复 start 不会挂两个心跳', async () => {
   const h = await harness({ schedule: { enabled: false } });
   try {
     assert.equal(h.sched.start(), true);
@@ -518,16 +518,16 @@ test('start/stop 幂等，且重复 start 不会挂两个心跳', async () => {
   }
 });
 
-test('默认状态对象是「什么都没跑过」，不是 undefined', () => {
+test('по умолчаниюСтатус对象是「什么都没跑过」, 不是 undefined', () => {
   assert.equal(DEFAULT_SCHEDULE_STATE.lastPointAt, null);
   assert.equal(DEFAULT_SCHEDULE_STATE.lastRunAt, null);
   assert.equal(DEFAULT_SCHEDULE_STATE.runCount, 0);
   assert.equal(DEFAULT_SCHEDULE_STATE.lastError, null);
 });
 
-// ───────────────────────── 定时备份后自动上传云端 ─────────────────────────
+// ───────────────────────── Бэкап по расписанию后自动загрузОблако ─────────────────────────
 
-test('定时自动上传：两个开关任一没开都不调用上传', async () => {
+test('расписани自动загруз: 两个开关任一没开都不调用загруз', async () => {
   for (const cloud of [
     { enabled: false, autoUpload: true },
     { enabled: true, autoUpload: false },
@@ -542,8 +542,8 @@ test('定时自动上传：两个开关任一没开都不调用上传', async ()
     });
     try {
       const r = await h.sched.runNow();
-      assert.equal(r.ran, true, '备份该照跑');
-      assert.equal(uploads.length, 0, `enabled=${cloud.enabled} autoUpload=${cloud.autoUpload} 时不该上传`);
+      assert.equal(r.ran, true, 'Бэкап该照跑');
+      assert.equal(uploads.length, 0, `enabled=${cloud.enabled} autoUpload=${cloud.autoUpload} 时不该загруз`);
       const st = await loadScheduleState(h.roots);
       assert.equal(st.cloudUpload, null);
       assert.equal(st.cloudError, null);
@@ -553,7 +553,7 @@ test('定时自动上传：两个开关任一没开都不调用上传', async ()
   }
 });
 
-test('★ 定时自动上传：开着就传**刚打好的那一份**，并把结果记进状态', async () => {
+test('★ расписани自动загруз: 开着就传**刚打好的那一份**, 并把Результат记进Статус', async () => {
   const uploads = [];
   const h = await harness({
     cloud: { enabled: true, autoUpload: true },
@@ -570,9 +570,9 @@ test('★ 定时自动上传：开着就传**刚打好的那一份**，并把结
   try {
     const r = await h.sched.runNow();
     assert.equal(r.ran, true);
-    assert.equal(uploads.length, 1, '一次备份只上传一次');
+    assert.equal(uploads.length, 1, '一次Бэкап只загруз一次');
     const made = (await loadScheduleState(h.roots)).lastResult.name;
-    assert.equal(uploads[0].opts.name, made, '要传的就是本次刚生成的那份包，不能是别的最新包');
+    assert.equal(uploads[0].opts.name, made, '要传的就是本次刚создан的那份包, 不能是别的最新包');
     assert.equal(uploads[0].opts.outDir, h.outDir);
     assert.equal(uploads[0].roots, h.roots);
 
@@ -588,33 +588,33 @@ test('★ 定时自动上传：开着就传**刚打好的那一份**，并把结
   }
 });
 
-test('★ 自动上传失败：备份仍然算成功，只记 cloudError', async () => {
+test('★ 自动загрузне удалось: Бэкап仍然算успешн, 只记 cloudError', async () => {
   const h = await harness({
     cloud: { enabled: true, autoUpload: true },
     uploadArchive: async () => {
-      const err = new Error('远端拒绝（403）：目录只读');
+      const err = new Error('удалотклон(403): Папка只读');
       err.status = 403;
       throw err;
     },
   });
   try {
     const r = await h.sched.runNow();
-    assert.equal(r.ran, true, '「备份成功」这个事实不能被上传失败改写');
+    assert.equal(r.ran, true, '「Бэкапуспешн」这个事实不能被загрузне удалось改写');
     assert.match(r.cloudError, /403/);
 
     const st = await loadScheduleState(h.roots);
-    assert.equal(st.lastError, null, '备份本身没有失败');
-    assert.ok(st.lastResult !== null, 'lastResult 必须是这次成功的备份');
+    assert.equal(st.lastError, null, 'Бэкап本身没有не удалось');
+    assert.ok(st.lastResult !== null, 'lastResult 必须是这次успешн的Бэкап');
     assert.equal(st.cloudUpload, null);
     assert.match(st.cloudError, /只读/);
-    // 包确实在本地，用户还能手动重试上传
+    // 包确实在локальн, 用户还能手动Повторитьзагруз
     await readFile(join(h.outDir, st.lastResult.name), 'utf8');
   } finally {
     await h.cleanup();
   }
 });
 
-test('★ 上传失败留下的 cloudError 不该粘在下一轮成功的结果上', async () => {
+test('★ загрузне удалось留下的 cloudError 不该粘在下一轮успешн的Результат上', async () => {
   let fail = true;
   const h = await harness({
     cloud: { enabled: true, autoUpload: true },
@@ -631,7 +631,7 @@ test('★ 上传失败留下的 cloudError 不该粘在下一轮成功的结果�
     h.clock.t += 60_000;
     await h.sched.runNow();
     const st = await loadScheduleState(h.roots);
-    assert.equal(st.cloudError, null, '上一轮的失败原因必须在下一轮被清掉');
+    assert.equal(st.cloudError, null, '上一轮的не удалосьпричин必须在下一轮被清掉');
     assert.equal(st.cloudUpload.name, st.lastResult.name);
   } finally {
     await h.cleanup();

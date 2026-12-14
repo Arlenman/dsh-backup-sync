@@ -1,10 +1,10 @@
 /**
- * settings.js 的测试。
+ * settings.js 的провер. 
  *
- * 这个文件管的是「备份目录 / 同步文件夹」记不记得住 —— 记不住的表现是
- * 「刷新一下历史版本就空了」，用户会以为备份丢了（真机踩过两次）。
- * 另一个坑是 **UTF-8 BOM**：Windows 的记事本 / PowerShell 5.1 会给 JSON 文件
- * 加 BOM，而 `JSON.parse("\uFEFF{…}")` 直接抛 → 设置被静默回默认值。
+ * 这个Файлы管的是「Папка бэкапов / Папка синхронизации」记不记得住 —— 记不住的表现是
+ * 「Обновить一下История версий就空了」, 用户会以为Бэкап丢了(真机踩过两次). 
+ * 另一个坑是 **UTF-8 BOM**: Windows 的记事本 / PowerShell 5.1 会给 JSON Файлы
+ * 加 BOM, 而 `JSON.parse("\uFEFF{…}")` 直接抛 → настройк被静默回по умолчанию值. 
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -29,7 +29,7 @@ async function tmpRoots() {
   return { dir, roots: { dshHome: dir } };
 }
 
-/** 直接往设置文件写原文（父目录要自己建，settingsPathOf 只管拼路径）。 */
+/** 直接往настройкФайлы写原文(父Папка要自己建, settingsPathOf 只管拼Путь).  */
 async function writeRawSettings(roots, text) {
   const file = settingsPathOf(roots);
   await mkdir(dirname(file), { recursive: true });
@@ -37,28 +37,28 @@ async function writeRawSettings(roots, text) {
   return file;
 }
 
-test('stripBom：只吃开头那一个 BOM，别的一律不动', () => {
+test('stripBom: 只吃开头那一个 BOM, 别的一律不动', () => {
   assert.equal(stripBom('\uFEFF{}'), '{}');
   assert.equal(stripBom('{}'), '{}');
   assert.equal(stripBom(''), '');
-  assert.equal(stripBom('a\uFEFFb'), 'a\uFEFFb', '中间的 BOM 字符不是文件头，不能动');
+  assert.equal(stripBom('a\uFEFFb'), 'a\uFEFFb', '中间的 BOM 字符不是Файлы头, 不能动');
   assert.equal(stripBom(null), null);
   assert.equal(stripBom(undefined), undefined);
 });
 
-test('设置文件不存在时给默认值，且不标 corrupted', async () => {
+test('настройкФайлыне существует时给по умолчанию值, 且不标 corrupted', async () => {
   const { dir, roots } = await tmpRoots();
   try {
     const s = await loadSettings(roots);
     assert.deepEqual(s, { ...DEFAULT_SETTINGS });
-    assert.equal(s.corrupted, undefined, '文件不存在是正常情况，不是损坏');
+    assert.equal(s.corrupted, undefined, 'Файлыне существует是正常情况, 不是损坏');
     assert.equal(s.version, SETTINGS_VERSION);
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
 });
 
-test('存了再读要一模一样（outDir 必须记得住）', async () => {
+test('存了再读要一模一样(outDir 必须记得住)', async () => {
   const { dir, roots } = await tmpRoots();
   try {
     const saved = await saveSettings(roots, { outDir: 'D:\\my-backups', syncDir: 'E:\\cloud' });
@@ -72,7 +72,7 @@ test('存了再读要一模一样（outDir 必须记得住）', async () => {
   }
 });
 
-test('★ 设置文件带 UTF-8 BOM 时必须照常读出来（真机踩过）', async () => {
+test('★ настройкФайлы带 UTF-8 BOM 时必须照常读出来(真机踩过)', async () => {
   const { dir, roots } = await tmpRoots();
   try {
     const file = settingsPathOf(roots);
@@ -81,14 +81,14 @@ test('★ 设置文件带 UTF-8 BOM 时必须照常读出来（真机踩过）',
     assert.ok(file.endsWith('settings.json'), file);
 
     const loaded = await loadSettings(roots);
-    assert.equal(loaded.outDir, 'D:\\bom-dir', 'BOM 不该让设置失效');
+    assert.equal(loaded.outDir, 'D:\\bom-dir', 'BOM 不该让настройк失效');
     assert.equal(loaded.corrupted, undefined, 'BOM 不算损坏');
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
 });
 
-test('保存时会丢掉 corrupted 标记，不再残留', async () => {
+test('сохран时会丢掉 corrupted 标记, 不再残留', async () => {
   const { dir, roots } = await tmpRoots();
   try {
     await writeRawSettings(roots, '{ 坏掉的 JSON');
@@ -104,7 +104,7 @@ test('保存时会丢掉 corrupted 标记，不再残留', async () => {
   }
 });
 
-test('真损坏（不是 BOM）时回默认值并标记 corrupted，不抛异常', async () => {
+test('真损坏(不是 BOM)时回по умолчанию值并标记 corrupted, 不抛异常', async () => {
   const { dir, roots } = await tmpRoots();
   try {
     await writeRawSettings(roots, '\uFEFF{ 这不是 JSON');
@@ -116,34 +116,34 @@ test('真损坏（不是 BOM）时回默认值并标记 corrupted，不抛异常
   }
 });
 
-test('顶层是数组/字符串/null 时也回默认值（不能当成设置对象合并）', async () => {
+test('顶层是数组/字符串/null 时也回по умолчанию值(不能当成настройк对象合并)', async () => {
   const { dir, roots } = await tmpRoots();
   try {
     for (const bad of ['[]', '"x"', 'null', '3']) {
       await writeRawSettings(roots, bad);
       const s = await loadSettings(roots);
-      assert.equal(s.outDir, DEFAULT_SETTINGS.outDir, `${bad} 应回默认值`);
+      assert.equal(s.outDir, DEFAULT_SETTINGS.outDir, `${bad} 应回по умолчанию值`);
     }
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
 });
 
-test('保存是原子写：临时文件不残留', async () => {
+test('сохран是原子写: 临时Файлы不残留', async () => {
   const { dir, roots } = await tmpRoots();
   try {
     await saveSettings(roots, { outDir: 'D:\\a' });
     await saveSettings(roots, { outDir: 'D:\\b' });
     const file = settingsPathOf(roots);
     const raw = await readFile(file, 'utf8');
-    assert.ok(raw.endsWith('\n'), '文件要以换行结尾');
+    assert.ok(raw.endsWith('\n'), 'Файлы要以换行结尾');
     assert.equal(JSON.parse(raw).outDir, 'D:\\b', '后写的赢');
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
 });
 
-test('effective：请求里的值优先，空串视为没传', () => {
+test('effective: 请求里的值优先, 空串视为没传', () => {
   const settings = { outDir: 'D:\\from-settings', syncDir: 'E:\\sync' };
   assert.deepEqual(effective('D:\\from-request', undefined, settings), {
     outDir: 'D:\\from-request',
@@ -164,19 +164,19 @@ test('settingsPathOf 落在 <dshHome>/backup-sync/settings.json', () => {
   assert.equal(settingsPathOf({ dshHome: 'C:\\x\\.dsh' }), join('C:\\x\\.dsh', 'backup-sync', 'settings.json'));
 });
 
-// ───────────────────────── 定时备份字段 ─────────────────────────
+// ───────────────────────── Бэкап по расписанию字段 ─────────────────────────
 
-test('★ 老设置文件没有 schedule 字段时，读出默认调度且默认是关的', async () => {
+test('★ 老настройкФайлы没有 schedule 字段时, 读出по умолчанию调度且по умолчанию是关的', async () => {
   const { dir, roots } = await tmpRoots();
   try {
-    // 这就是本机升级前的样子：只有五个键，没有 schedule
+    // 这就是Этот компьютер升级前的样子: 只有五个键, 没有 schedule
     await writeRawSettings(
       roots,
       JSON.stringify({ version: 1, outDir: 'D:\\old', syncDir: null, allowDelete: false, includeBaseline: true }),
     );
     const s = await loadSettings(roots);
     assert.equal(s.outDir, 'D:\\old', '加字段不该影响老字段');
-    assert.equal(s.schedule.enabled, false, '升级不该替用户把定时备份打开');
+    assert.equal(s.schedule.enabled, false, '升级不该替用户把Бэкап по расписанию打开');
     assert.equal(s.schedule.mode, 'daily');
     assert.equal(s.schedule.at, '03:00');
     assert.equal(s.corrupted, undefined);
@@ -185,7 +185,7 @@ test('★ 老设置文件没有 schedule 字段时，读出默认调度且默认
   }
 });
 
-test('手改坏的 schedule 被归一，而不是让定时器拿到脏数据', async () => {
+test('手改坏的 schedule 被归一, 而不是让расписани器拿到脏数据', async () => {
   const { dir, roots } = await tmpRoots();
   try {
     await writeRawSettings(
@@ -203,7 +203,7 @@ test('手改坏的 schedule 被归一，而不是让定时器拿到脏数据', a
   }
 });
 
-test('saveSettings 传一半 schedule 时，另一半保留而不是被抹成 undefined', async () => {
+test('saveSettings 传一半 schedule 时, 另一半остав而不是被抹成 undefined', async () => {
   const { dir, roots } = await tmpRoots();
   try {
     await saveSettings(roots, { schedule: { enabled: true, mode: 'interval', hours: 6, keep: 3 } });
@@ -211,20 +211,20 @@ test('saveSettings 传一半 schedule 时，另一半保留而不是被抹成 un
     assert.equal(s.schedule.enabled, true);
     assert.equal(s.schedule.hours, 6);
     assert.equal(s.schedule.keep, 3);
-    assert.equal(s.schedule.at, '03:00', '没传的字段要保留默认，不能变 undefined');
+    assert.equal(s.schedule.at, '03:00', '没传的字段要оставпо умолчанию, 不能变 undefined');
 
-    // 再改一次开关，其余不能被重置
+    // 再改一次开关, 其余不能被重置
     await saveSettings(roots, { schedule: { ...s.schedule, enabled: false } });
     s = await loadSettings(roots);
     assert.equal(s.schedule.enabled, false);
-    assert.equal(s.schedule.hours, 6, '关掉开关不该把频率一起丢了');
+    assert.equal(s.schedule.hours, 6, '关掉开关不该把Частота一起丢了');
     assert.equal(s.schedule.mode, 'interval');
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
 });
 
-test('settings 里存了 schedule 也不会污染别的键（存读一致）', async () => {
+test('settings 里存了 schedule 也不会污染别的键(存读一致)', async () => {
   const { dir, roots } = await tmpRoots();
   try {
     const saved = await saveSettings(roots, {

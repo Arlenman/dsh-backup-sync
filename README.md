@@ -5,6 +5,8 @@
 > 靠一份基线库做三方合并 —— 不覆盖你在这台机器上新改的东西。
 > 也能直接把包推到**你自己的 WebDAV 空间**（绿联 / 群晖 / 坚果云 / Nextcloud…），换机时下载回来。
 
+> Русский перевод: [README.ru.md](README.ru.md)
+
 [![CI](https://github.com/Arlenman/dsh-backup-sync/actions/workflows/ci.yml/badge.svg)](https://github.com/Arlenman/dsh-backup-sync/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Node](https://img.shields.io/badge/node-%3E%3D22-brightgreen.svg)](package.json)

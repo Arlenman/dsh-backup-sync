@@ -1,12 +1,12 @@
 /**
- * 假 WebDAV 服务器（测试夹具，零依赖）。
+ * 假 WebDAV 服务器(провер夹具, 零依赖). 
  *
- * 为什么要自己写一个：真实服务器的方言差异极大（命名空间前缀、尾斜杠重定向、
- * Digest 认证、父目录不存在时的 409、已存在时的 405……），而这些差异恰恰是
- * 客户端最容易写错的地方。把方言做成**可开关的选项**，就能在离线状态下把所有
- * 分支都测一遍 —— 真机（绿联 NAS）只用来做最终确认，不用来发现这些问题。
+ * 为什么要自己写一个: 真实服务器的方言差异极大(命名空间前缀, 尾斜杠重定向, 
+ * Digest 认证, 父Папкане существует时的 409, 已存在时的 405……), 而这些差异恰恰是
+ * 客户端最容易写错的地方. 把方言做成**可开关的选项**, 就能在离线Статус下把所有
+ * 分支都测一遍 —— 真机(绿联 NAS)只用来做最终确认, 不用来发现这些问题. 
  *
- * 支持的方法：OPTIONS / PROPFIND(Depth 0|1) / MKCOL / PUT / GET / HEAD / DELETE。
+ * 支持的方法: OPTIONS / PROPFIND(Depth 0|1) / MKCOL / PUT / GET / HEAD / DELETE. 
  *
  * @example
  *   const srv = await startFakeWebdav({ root: tmpDir, prefix: 'lp1', trailingSlashRedirect: true });
@@ -21,10 +21,10 @@ import { pathToFileURL } from 'node:url';
 
 const METHODS = ['OPTIONS', 'PROPFIND', 'MKCOL', 'PUT', 'GET', 'HEAD', 'DELETE'];
 
-/** 把 URL pathname 里的每一段百分号解码后再落到文件系统上，绝不越过 root。 */
+/** 把 URL pathname 里的每一段百分号解码后再落到Файлы系统上, 绝不越过 root.  */
 function fsPathOf(root, rootPath, pathname) {
-  // `/dav` 与 `/dav/` 必须映射到同一个目录：否则「集合缺尾斜杠」会被当成不存在的
-  // 路径直接 404，301 重定向这条分支永远测不到。
+  // `/dav` 与 `/dav/` 必须映射到同一个Папка: 否则「集合缺尾斜杠」会被当成не существует的
+  // Путь直接 404, 301 重定向这条分支永远测不到. 
   const prefix = rootPath.endsWith('/') ? rootPath : `${rootPath}/`;
   const bare = prefix.slice(0, -1);
   const rel =
@@ -46,7 +46,7 @@ function fsPathOf(root, rootPath, pathname) {
   return { abs, segments };
 }
 
-/** 由文件系统路径反推出 href（逐段百分号编码，目录补尾斜杠）。 */
+/** 由Файлы系统Путь反推出 href(逐段百分号编码, Папка补尾斜杠).  */
 function hrefOf(rootPath, segments, isDir) {
   const enc = segments.map((s) => encodeURIComponent(s)).join('/');
   const base = rootPath.endsWith('/') ? rootPath : `${rootPath}/`;
@@ -57,7 +57,7 @@ function xmlEscape(s) {
   return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 
-/** 读整个请求体（慢，但夹具只用在小文件上）。 */
+/** 读整个请求体(慢, 但夹具只用在小Файлы上).  */
 function readBody(req) {
   return new Promise((ok, bad) => {
     const chunks = [];
@@ -69,19 +69,19 @@ function readBody(req) {
 
 /**
  * @param {{
- *   root: string,                      必填：服务器内容落的本地目录
+ *   root: string,                      必填: 服务器содержим落的Локальная папка
  *   port?: number,                     0 = 随机端口
- *   rootPath?: string,                 默认 /dav/
+ *   rootPath?: string,                 по умолчанию /dav/
  *   username?: string, password?: string
- *   requireAuth?: boolean,             默认 true
- *   digest?: boolean,                  true = 只发 Digest 挑战（用来断言客户端明确报错）
- *   prefix?: string,                   XML 命名空间前缀：'D' | 'd' | 'lp1' | ''（默认命名空间）
- *   trailingSlashRedirect?: boolean,   true = 集合不带尾斜杠时 301（很多真服务器这样）
+ *   requireAuth?: boolean,             по умолчанию true
+ *   digest?: boolean,                  true = 只发 Digest 挑战(用来断言客户端明确报错)
+ *   prefix?: string,                   XML 命名空间前缀: 'D' | 'd' | 'lp1' | ''(по умолчанию命名空间)
+ *   trailingSlashRedirect?: boolean,   true = 集合不带尾斜杠时 301(很多真服务器这样)
  *   readonly?: boolean,                true = 一切写操作 403
- *   readonlyRoot?: boolean,            true = 只读的「虚拟根」：根下 MKCOL 回 405 但什么也不建，
- *                                      根下 PUT 也 405（2026-10-16 在绿联 NAS 实测的真形态：
- *                                      它的根是多个共享目录拼出来的虚拟根，不允许新建集合）
- *   davHeader?: string,                OPTIONS 返回的 DAV 头，默认 '1, 2'
+ *   readonlyRoot?: boolean,            true = 只读的「虚拟根」: 根下 MKCOL 回 405 但什么也不建, 
+ *                                      根下 PUT 也 405(2026-10-16 在绿联 NAS 实测的真形态: 
+ *                                      它的根是多个共享Папка拼出来的虚拟根, 不允许新建集合)
+ *   davHeader?: string,                OPTIONS 返回的 DAV 头, по умолчанию '1, 2'
  * }} opts
  */
 export async function startFakeWebdav(opts = {}) {
@@ -96,7 +96,7 @@ export async function startFakeWebdav(opts = {}) {
   const trailingSlashRedirect = opts.trailingSlashRedirect !== false;
   const readonly = opts.readonly === true;
   const readonlyRoot = opts.readonlyRoot === true;
-  /** 直接位于根下的路径（不含根自身）。 */
+  /** 直接位于根下的Путь(不含根自身).  */
   const isAtRoot = (segments) => segments.length <= 1;
 
   await mkdir(root, { recursive: true });
@@ -105,9 +105,9 @@ export async function startFakeWebdav(opts = {}) {
   const requests = [];
 
   /**
-   * 记一条请求。可选地把**脱敏后**的摘要追加到日志文件（CLI 模式用）：
-   * 授权头是 `Basic base64(用户:口令)`，落盘就等于把口令写进明文日志，
-   * 所以只记方法与长度这类元信息，绝不记 authorization。
+   * 记一条请求. 可选地把**脱敏后**的摘要追加到日志Файлы(CLI 模式用): 
+   * 授权头是 `Basic base64(用户:парол)`, 落盘就等于把парол写进明文日志, 
+   * 所以只记方法与长度这类元信息, 绝不记 authorization. 
    */
   function record(entry) {
     requests.push(entry);
@@ -133,8 +133,8 @@ export async function startFakeWebdav(opts = {}) {
 
   function authorized(req) {
     if (!requireAuth) return true;
-    // digest:true 表示「这台服务器只认 Digest」——Basic 一律不认，
-    // 否则测不出客户端对 Digest 挑战的明确报错。
+    // digest:true 表示「这台服务器只认 Digest」——Basic 一律不认, 
+    // 否则测不出客户端对 Digest 挑战的明确报错. 
     if (opts.digest === true) return false;
     return req.headers.authorization === expectedAuth;
   }
@@ -211,7 +211,7 @@ export async function startFakeWebdav(opts = {}) {
       st = null;
     }
 
-    // 集合不带尾斜杠 → 301（真服务器常见行为，客户端必须能跟）
+    // 集合不带尾斜杠 → 301(真服务器常见行为, 客户端必须能跟)
     if (trailingSlashRedirect && st?.isDirectory() && !pathname.endsWith('/')) {
       record({ method, path: pathname, headers: req.headers, bodyBytes: 0, status: 301 });
       res.writeHead(301, { Location: `${pathname}/` });
@@ -248,8 +248,8 @@ export async function startFakeWebdav(opts = {}) {
     if (method === 'MKCOL') {
       if (readonly) return finish(403);
       if (st !== null) return finish(405);
-      // 虚拟根：回 405（看起来像「已存在」）但目录根本没建 —— 客户端只看状态码
-      // 就会误判成「目录就绪」，随后 PUT 一句莫名其妙的 405。
+      // 虚拟根: 回 405(看起来像「已存在」)但Папка根本没建 —— 客户端只看Статус码
+      // 就会误判成「Папка就绪」, 随后 PUT 一句莫名其妙的 405. 
       if (readonlyRoot && isAtRoot(target.segments)) return finish(405);
       const parent = await stat(resolve(target.abs, '..')).catch(() => null);
       if (parent === null || !parent.isDirectory()) return finish(409);
@@ -260,14 +260,14 @@ export async function startFakeWebdav(opts = {}) {
     if (method === 'PUT') {
       if (readonly) return finish(403);
       const parent = await stat(resolve(target.abs, '..')).catch(() => null);
-      // 父目录不存在：标准服务器回 409，绿联那个虚拟根回的是 405（实测）。
-      // 两种都要能测，否则客户端很容易把 405 误读成「服务器不支持 PUT」。
+      // 父Папкане существует: 标准服务器回 409, 绿联那个虚拟根回的是 405(实测). 
+      // 两种都要能测, 否则客户端很容易把 405 误读成「服务器не поддерж PUT」. 
       if (parent === null || !parent.isDirectory()) return finish(readonlyRoot ? 405 : 409);
       if (st?.isDirectory()) return finish(405);
       const body = await readBody(req);
       const declared = Number(req.headers['content-length'] ?? NaN);
       if (Number.isFinite(declared) && declared !== body.length) {
-        // 夹具自己也要防一手：声明长度与实收不一致就是客户端错了
+        // 夹具自己也要防一手: 声明长度与实收不一致就是客户端错了
         record({ method, path: pathname, headers: req.headers, bodyBytes: body.length, status: 400 });
         res.writeHead(400).end('length mismatch');
         return;
@@ -314,7 +314,7 @@ export async function startFakeWebdav(opts = {}) {
     rootPath,
     url: `http://127.0.0.1:${port}${rootPath}`,
     requests,
-    /** 相对 rootPath 的文件清单（用 posix 风格），便于断言 */
+    /** 相对 rootPath 的Файлы清单(用 posix 风格), 便于断言 */
     async files() {
       const out = [];
       const walk = async (dir) => {
@@ -328,14 +328,14 @@ export async function startFakeWebdav(opts = {}) {
       await walk(root);
       return out.sort((a, b) => a.name.localeCompare(b.name));
     },
-    /** 断言用：某次请求的原始头 */
+    /** 断言用: 某次请求的原始头 */
     last(method) {
       for (let i = requests.length - 1; i >= 0; i -= 1) if (requests[i].method === method) return requests[i];
       return null;
     },
     /**
-     * 收摊。**必须掐掉 keep-alive 连接**：`server.close()` 只停止接受新连接，
-     * 已建立的长连接会让它永远不回调 —— 表现成整个测试进程跑完不退出。
+     * 收摊. **必须掐掉 keep-alive соединени**: `server.close()` 只останов接受新соединени, 
+     * 已建立的长соединени会让它永远不回调 —— 表现成整个провер进程跑完不退出. 
      */
     async stop() {
       if (typeof server.closeAllConnections === 'function') server.closeAllConnections();
@@ -344,19 +344,19 @@ export async function startFakeWebdav(opts = {}) {
   };
 }
 
-// ─────────────────────────── CLI：把假服务器单独当进程跑起来
+// ─────────────────────────── CLI: 把假服务器单独当进程跑起来
 //
 //   node test/fake-webdav.js --port 19700 --dir D:\tmp\dav --user u --pass p
 //
-// 端到端脚本（Task 6）需要一个「真进程、真端口、真 Basic 认证」的服务器：同进程内
-// 起服务器会让人分不清失败是客户端的问题还是服务器没起来。这个模式不依赖测试框架，
-// 打印一行 READY 供调用方等待，收到 SIGINT/SIGTERM 就退出。
+// 端到端脚本(Task 6)需要一个「真进程, 真端口, 真 Basic 认证」的服务器: 同进程内
+// 起服务器会让人分不清не удалось是客户端的问题还是服务器没起来. 这个模式不依赖провер框架, 
+// 打印一行 READY 供调用方等待, 收到 SIGINT/SIGTERM 就退出. 
 //
-// `--dir` 是服务器内容落的本地目录（= 远端文件系统的根），不传就用系统临时目录。
-// 退出信号默认只认 SIGINT/SIGTERM —— **不要**顺手把 stdin 关闭也当退出信号：调用方
-// 常常是 stdin 已经关掉的子进程（PowerShell 的 Start-Job、CI 里的 spawn），那样服务器
-// 会刚打印 READY 就退出，症状是连接被拒（curl 返回 000）而日志看起来完全正常。
-// 需要「父进程一关管道就跟着退」的调用方显式加 `--exit-on-stdin-close`。
+// `--dir` 是服务器содержим落的Локальная папка(= удалФайлы系统的根), 不传就用系统临时Папка. 
+// 退出信号по умолчанию只认 SIGINT/SIGTERM —— **不要**顺手把 stdin Закрыть也当退出信号: 调用方
+// 常常是 stdin 已经关掉的子进程(PowerShell 的 Start-Job, CI 里的 spawn), 那样服务器
+// 会刚打印 READY 就退出, 症状是соединени被拒(curl 返回 000)而日志看起来完全正常. 
+// 需要「父进程一关管道就跟着退」的调用方显式加 `--exit-on-stdin-close`. 
 function parseCliArgs(argv) {
   const out = { port: 0, dir: null, rootPath: '/dav/', user: 'u', pass: 'p', log: null, exitOnStdinClose: false };
   for (let i = 0; i < argv.length; i += 1) {
@@ -395,7 +395,7 @@ async function main() {
     password: args.pass,
     logPath: args.log,
   });
-  // 机器可读的一行：调用方 grep 出 url 就能用，不必猜端口。
+  // 机器可读的一行: 调用方 grep 出 url 就能用, 不必猜端口. 
   process.stdout.write(`READY url=${srv.url} root=${srv.root} user=${args.user}\n`);
 
   const bye = async () => {
@@ -412,14 +412,14 @@ async function main() {
 }
 
 /**
- * 只有「直接被 node 执行」时才自动起服务。
+ * 只有「直接被 node 执行」时才自动起服务. 
  *
- * 两个坑都在这里挡掉：
- * ① `node --test` 不带参数时会把 `test/` 下的**每个**文件都当测试文件跑（Node 的默认
- *    匹配规则是 `**\/test\/**\/*.js`），于是这个文件会被当成测试文件执行一遍 —— 它的
- *    main() 会老老实实起一台服务器并常驻，整个测试进程就永远不退出（表现为 npm test
- *    卡死、无输出）。测试子进程里 Node 会设 `NODE_TEST_CONTEXT`，据此跳过。
- * ② 显式 `node --test test/fake-webdav.js` 同样会命中上面的情况，所以不能只判断 argv[1]。
+ * 两个坑都在这里挡掉: 
+ * ① `node --test` 不带参数时会把 `test/` 下的**每个**Файлы都当проверФайлы跑(Node 的по умолчанию
+ *    匹配规则是 `**\/test\/**\/*.js`), 于是这个Файлы会被当成проверФайлы执行一遍 —— 它的
+ *    main() 会老老实实起一台服务器并常驻, 整个провер进程就永远不退出(表现为 npm test
+ *    卡死, 无输出). провер子进程里 Node 会设 `NODE_TEST_CONTEXT`, 据此Пропустить. 
+ * ② 显式 `node --test test/fake-webdav.js` 同样会命中上面的情况, 所以不能只判断 argv[1]. 
  */
 const underTestRunner = typeof process.env.NODE_TEST_CONTEXT === 'string' && process.env.NODE_TEST_CONTEXT !== '';
 
